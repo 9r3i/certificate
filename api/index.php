@@ -6,7 +6,8 @@
  * first ideas at july 4th 2018 (oltest app)
  * cloned from github releases assets:
    - https://github.com/9r3i/bucket/releases/download/www/oltest.zip
- * started at december 18th 2026
+ * started on december 18th 2026
+ * first commit to github on december 19th 2026
  */
 
 /* set time limit */
@@ -34,50 +35,63 @@ if(isset($_SERVER['REQUEST_METHOD'])&&strtoupper($_SERVER['REQUEST_METHOD'])=='O
 
 /* set default timezone */
 $timezones=DateTimeZone::listIdentifiers();
-$timezone=isset($_GET['timezone'])&&in_array($_GET['timezone'])
+$timezone=isset($_GET['timezone'])
+  &&in_array($_GET['timezone'],$timezones)
   ?$_GET['timezone']:'Asia/Jakarta';
 date_default_timezone_set($timezone);
 
-/* ---------- testing ---------- *
-$client_id='376';
-$client_name='Luthfie Al Anshary';
-$serial='ALX-2026';
-$topic_name='Test For The Best';
-$grade='B';
-$score='90';
-
-$witness='In witness there of the following have affixed their signatures and PT. Human Capital International official mark.';
-
-$test=generateCertificate($client_id,$client_name,$serial,$topic_name,$grade,$score);
-var_dump($test);
-//*/
-
+/* ---------- generate ---------- */
+if(isset($_GET['generate'])
+  &&in_array($_GET['generate'],['text','image'])){
+  $binary=$_GET['generate']=='image';
+  $result=generateCertificate($_GET,$binary);
+  if(!headers_sent()){
+    header('Content-Length: '.strlen($result));
+    if($binary){
+      header('Content-Type: image/jpeg');
+    }
+  }
+  exit($result);
+}
+elseif(!isset($_SERVER['SERVER_NAME'])){
+  $result=generateCertificate([
+    'client_name'=>'Abu Ayyub Al Anshary',
+    'serial'=>'HCI/CPHRM/DEC-2026/93',
+    'date'=>'Jakarta, December 21st 2026',
+  ]);
+  exit($result."\n");
+}
+else{
+  echo "Nothing's here.\n";
+}
 
 
 /* ----- helper functions ----- */
 
 /* generate certificate - require function certificateImage */
-function generateCertificate($client_id,$client_name,$serial,$topic_name,$grade,$score){
-  /* set requirements */
+function generateCertificate($idata=[],$binary=false){
+  $idata=is_array($idata)?$idata:[];
+  /* set default data */
   $data=[
     /* parameters */
     'certify'=>'This is to certify that',
     'complete'=>'Has successfully completed the program of',
     'witness'=>'In witness there of the following have affixed their signatures and PT. Human Capital International official mark.',
-    'client'=>$client_name,
+    'client_name'=>'John McClane',
     'trainer'=>'Jack Alenzo',
     'position'=>'CEO of PT. Human Capital International',
     'withScore'=>false,
     'date'=>'Jakarta, '.date('F jS, Y'),
-    'topic'=>$topic_name,
-    'grade'=>$grade,
-    'score'=>$score,
-    'serial'=>'OLTEST/'.strtoupper($serial).'/'.strtoupper(date('M-Y')).'/'.$client_id,
+    'topic'=>'Certified Professional Human Resource Management',
+    'grade'=>'S',
+    'score'=>'100',
+    'serial'=>'HCI/CPHRM/'.strtoupper(date('M-Y')).'/'.date('dHis'),
     /* default */
     'logo'=>__DIR__.'/default/_logo.png',
     'sign'=>__DIR__.'/default/_sign.png',
     'stamp'=>__DIR__.'/default/_stamp.png',
     /* static basic */
+    'withWatermark'=>false,
     'watermark'=>__DIR__.'/default/_watermark.png',
     'board'=>__DIR__.'/default/_board.png',
     'blank'=>__DIR__.'/default/_blank.jpg',
@@ -92,24 +106,52 @@ function generateCertificate($client_id,$client_name,$serial,$topic_name,$grade,
     /* temporary result file */
     'result'=>__DIR__.'/certified/_'.md5(mt_rand().uniqid()).'.jpg',
   ];
+  /* files array */
+  $files=[
+    'blank','sign','stamp','watermark','board','logo',
+    'font_berlin','font_monotype','font_book',
+    'font_calibri_bold','font_consola',
+    'font_segoeuil','font_tahoma',
+  ];
+  $images=['blank','sign','stamp','watermark','board','logo'];
+  $bool=['withScore','withWatermark'];
+  $isUrlFopenEnabled=filter_var(ini_get('allow_url_fopen'),FILTER_VALIDATE_BOOLEAN);
+  /* compare input data */
+  foreach($idata as $k=>$v){
+    if(!isset($data[$k])){continue;}
+    if(in_array($k,$files)&&!is_file($v)){
+      if(!$isUrlFopenEnabled){continue;}
+      if($k=='blank'&&!preg_match('/\.(jpg|jpeg)$/i',$v)){continue;}
+      if($k!='blank'&&in_array($k,$images)&&!preg_match('/\.png$/i',$v)){continue;}
+      if($k!='blank'&&!in_array($k,$images)&&!preg_match('/\.ttf$/i',$v)){continue;}
+    }
+    if(in_array($k,$bool)){
+      if(preg_match('/^1|on|true|yes$/i',$v)){
+        $data[$k]=true;
+      }
+      continue;
+    }
+    $data[$k]=$v;
+  }
   /* start generating */
-  return certificateImage($data);
+  return certificateImage($data,$binary);
 }
 
 
 /* ----- stand-alone functions ----- */
 
-/* create certificate -- blank size: 1602 x 1088 */
-function certificateImage($data=null){
+/* create certificate -- default blank image size: 1602 x 1088 */
+function certificateImage($data=null,$binary=false){
   if(!is_array($data)){return false;}
   /* check data property */
   $def=[
     'blank','sign','stamp','watermark','board','logo',
-    'certify','complete','witness','withScore','grade','score',
-    'client','date','topic','serial','trainer','position',
+    'certify','complete','witness','grade','score',
+    'client_name','date','topic','serial','trainer','position',
     'font_berlin','font_monotype','font_book',
     'font_calibri_bold','font_consola',
     'font_segoeuil','font_tahoma',
+    'withWatermark','withScore',
     'result',
   ];
   $error=false;
@@ -131,18 +173,20 @@ function certificateImage($data=null){
   $height=imagesy($jpg);
   $ratio=$height/1088;
   /* ----- insert watermark ----- */
-  $watermark=imagecreatefrompng($data->watermark);
-  imagefilter($watermark,IMG_FILTER_COLORIZE,0,0,0,127);
-  imagesetbrush($jpg,$watermark);
-  imageline($jpg,round(imagesx($jpg)/2),round(imagesy($jpg)/2),round(imagesx($jpg)/2),round(imagesy($jpg)/2),IMG_COLOR_BRUSHED);
+  if($data->withWatermark){
+    $watermark=imagecreatefrompng($data->watermark);
+    imagefilter($watermark,IMG_FILTER_COLORIZE,0,0,0,127);
+    imagesetbrush($jpg,$watermark);
+    imageline($jpg,round(imagesx($jpg)/2),round(imagesy($jpg)/2),round(imagesx($jpg)/2),round(imagesy($jpg)/2),IMG_COLOR_BRUSHED);
+  }
   /* ----- insert certify ----- */
   $ttf=imagettftext($jpgx,32,0,0,round($ratio*317),$color,$data->font_tahoma,$data->certify);
   $left=round((imagesx($jpg)-$ttf[2])/2);
   imagettftext($jpg,32,0,$left,round($ratio*317),$color,$data->font_tahoma,$data->certify);
   /* ----- insert client name ----- */
-  $ttf=imagettftext($jpgx,48,0,0,round($ratio*415),$color,$data->font_berlin,$data->client);
+  $ttf=imagettftext($jpgx,48,0,0,round($ratio*415),$color,$data->font_berlin,$data->client_name);
   $left=round((imagesx($jpg)-$ttf[2])/2);
-  imagettftext($jpg,48,0,$left,round($ratio*415),$color,$data->font_berlin,$data->client);
+  imagettftext($jpg,48,0,$left,round($ratio*415),$color,$data->font_berlin,$data->client_name);
   /* ----- insert complete ----- */
   $ttf=imagettftext($jpgx,27,0,0,round($ratio*490),$color,$data->font_monotype,$data->complete);
   $left=round((imagesx($jpg)-$ttf[2])/2);
@@ -177,10 +221,6 @@ function certificateImage($data=null){
   $ttf=imagettftext($jpgx,11,0,0,round($ratio*977),$color,$data->font_consola,$data->serial);
   $left=round(imagesx($jpg)-$ttf[2]-100);
   imagettftext($jpg,11,0,$left,round($ratio*977),$color,$data->font_consola,$data->serial);
-  /* ----- insert trainer name ----- */
-  $ttf=imagettftext($jpgx,24,0,0,round($ratio*889),$color,$data->font_monotype,$data->trainer);
-  $left=round((imagesx($jpg)-$ttf[2])/2);
-  imagettftext($jpg,24,0,$left,round($ratio*889),$color,$data->font_monotype,$data->trainer);
   /* ----- insert position ----- */
   $ttf=imagettftext($jpgx,18,0,0,round($ratio*935),$color,$data->font_tahoma,$data->position);
   $left=round((imagesx($jpg)-$ttf[2])/2);
@@ -198,6 +238,10 @@ function certificateImage($data=null){
   $logoY=round(imagesy($logo)/2)+round($ratio*110);
   imagesetbrush($jpg,$logo);
   imageline($jpg,$logoX,$logoY,$logoX,$logoY,IMG_COLOR_BRUSHED);
+  /* ----- insert trainer name ----- */
+  $ttf=imagettftext($jpgx,24,0,0,round($ratio*889),$color,$data->font_monotype,$data->trainer);
+  $left=round((imagesx($jpg)-$ttf[2])/2);
+  imagettftext($jpg,24,0,$left,round($ratio*889),$color,$data->font_monotype,$data->trainer);
   /* ----- insert stamp ----- */
   $stamp=imagecreatefrompng($data->stamp);
   imagesetbrush($jpg,$stamp);
@@ -206,15 +250,26 @@ function certificateImage($data=null){
   $sign=imagecreatefrompng($data->sign);
   imagesetbrush($jpg,$sign);
   imageline($jpg,round(imagesx($jpg)/2),round($ratio*815),round(imagesx($jpg)/2),round($ratio*815),IMG_COLOR_BRUSHED);
-  /* write result to a file */
-  $write=imagejpeg($jpg,$data->result);
-  /* get sha1 finger print */
-  $sha=sha1_file($data->result);
-  /* rename file */
-  $result=dirname($data->result).'/'.$sha.'.jpg';
-  $rename=@rename($data->result,$result);
-  /* return the result */
-  return $result;
+  /* write result to a file -- CLI or SERVERLESS method */
+  if(!isset($_SERVER['SERVER_NAME'])){
+    /* write result to a file */
+    $write=imagejpeg($jpg,$data->result);
+    /* get sha1 finger print */
+    $sha=sha1_file($data->result);
+    /* rename file */
+    $result=dirname($data->result).'/'.$sha.'.jpg';
+    $rename=@rename($data->result,$result);
+    /* return the result */
+    return $result;
+  }
+  $temp=fopen('php://temp','r+');
+  imagejpeg($jpg,$temp);
+  rewind($temp);
+  $bin=stream_get_contents($temp);
+  fclose($temp);
+  if($binary){return $bin;}
+  $base64=base64_encode($bin);
+  return 'data:image/jpeg;base64,'.$base64;
 }
 /* evaluate test */
 function evaluateTest($q=[],$a=[],&$error=false){
