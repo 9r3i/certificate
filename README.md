@@ -4,6 +4,9 @@ Certificate builder, help you generate certificate with your own configuration. 
 ## ---
 [![Author](https://img.shields.io/badge/author-9r3i-lightgrey.svg)](https://github.com/9r3i)
 [![License](https://img.shields.io/github/license/9r3i/mia.svg)](https://github.com/9r3i/mia/blob/master/LICENSE)
+[![Release](https://img.shields.io/github/release/9r3i/certificate.svg)](https://github.com/9r3i/certificate/releases)
+[![Issues](https://img.shields.io/github/issues/9r3i/certificate.svg)](https://github.com/9r3i/certificate/issues)
+[![Donate](https://img.shields.io/badge/donate-paypal-yellow.svg)](https://paypal.me/9r3i)
 
 [![9r3i Visitors](https://views-olive.vercel.app/?user=9r3i-certificate&color=51,119,187&register=github.com/9r3i/views/tree/master)](https://github.com/9r3i/certificate)
 
@@ -14,6 +17,9 @@ Certificate builder, help you generate certificate with your own configuration. 
 Output result is ```image``` or ```text```
 - ```image``` is binary image with header type ```image/jpeg```
 - ```text``` is text image data base64 with prefix ```data:image/jpeg;base64,``` --> this one made is to make developers easier to save on Firebase or NoSQL database.
+
+## Sample output
+![Sample](https://certificate-base.vercel.app/?generate=image&client_name=Abu%20Ayyub%20Al%20Anshary)
 
 
 # Usage
@@ -55,6 +61,45 @@ async function certificateFetch(host='',data={}){
   document.body.append(img);
 })();
 ```
+
+
+# Host: vercel.app
+Host i deployed to ```https://certificate-base.vercel.app/```, using HTML
+```html
+<img src="https://certificate-base.vercel.app/?generate=image&client_name=Abu%20Ayyub%20Al%20Anshary" />
+```
+or using *javascript*
+```js
+let img=new Image,
+host='https://certificate-base.vercel.app/';
+img.src=host+'?generate=image&client_name='
+  +encodeURIComponent('Abu Ayyub Al Anshary');
+document.body.innerHTML='';
+document.body.append(img);
+```
+or using *fetch* to get ```text``` output
+```js
+async function certificateFetch(host='',data={}){
+  let params=new URLSearchParams(data),
+  search=params.toString(),
+  url=host+'?'+search,
+  res=await fetch(url).then(r=>r.text()).catch(e=>null);
+  return res;
+}
+(async function(){
+  document.body.innerHTML='Loading...';
+  let host='https://certificate-base.vercel.app/',
+  res=await certificateFetch(host,{
+    generate:'text',
+    client_name:'Abu Ayyub Al Anshary',
+  }),
+  img=new Image;
+  img.src=res;
+  document.body.innerHTML='';
+  document.body.append(img);
+})();
+```
+
 
 # Parameters
 - **generate** ```string``` of initial wotk, to tell the server to generate with only two output types, *image* or *text* (REQUIRED)
