@@ -19,7 +19,7 @@ Output result is ```image``` or ```text```
 - ```text``` is text image data base64 with prefix ```data:image/jpeg;base64,``` --> this one made is to make developers easier to save on Firebase or NoSQL database.
 
 ## Sample output
-![Sample](https://certificate-base.vercel.app/?generate=image&client_name=Abu%20Ayyub%20Al%20Anshary)
+![Sample](api/certified/17f23d56652658473107fa10f224faf120bb529a.jpg)
 
 
 # Usage
@@ -102,7 +102,7 @@ async function certificateFetch(host='',data={}){
 
 
 # Parameters
-- **generate** ```string``` of initial wotk, to tell the server to generate with only two output types, *image* or *text* (REQUIRED)
+- **generate** ```string``` of initial work, to tell the server to generate with only two output types, *image* or *text* (REQUIRED)
 - **timezone** ```string``` of timezone, default: *Asia/Jakarta*
 - **client_name** ```string``` of the certified people, default: *John McClane*
 - **serial** ```string``` of certificate serial number on the very bottom right, default: *HCI/CPHRM/DEC-2026/20040404* (auto-generate month, year, and the last 8 digits)
